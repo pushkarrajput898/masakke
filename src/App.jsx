@@ -11,6 +11,9 @@ function App() {
   const menuTl = useRef(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeExpertiseIndex, setActiveExpertiseIndex] = useState(0);
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
 
 
   const expertiseItemsData = [
@@ -20,6 +23,93 @@ function App() {
     { text: "Global Sourcing: Europe & Asia", img: "/portfolio_3.png" },
     { text: "45+ Exclusive Partner Brands", img: "/portfolio_4.png" }
   ];
+
+  // Fetch video with progress tracking
+  useEffect(() => {
+    const fetchVideoWithProgress = async () => {
+      try {
+        const response = await fetch('/luxury-interior.mp4');
+        if (!response.ok) throw new Error("Video load failed");
+        
+        const reader = response.body.getReader();
+        const contentLength = +response.headers.get('Content-Length');
+        
+        if (!contentLength) {
+          setVideoUrl('/luxury-interior.mp4');
+          setLoadingProgress(100);
+          return;
+        }
+
+        let receivedLength = 0;
+        const chunks = [];
+        
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          receivedLength += value.length;
+          setLoadingProgress((receivedLength / contentLength) * 100);
+        }
+
+        const blob = new Blob(chunks, { type: 'video/mp4' });
+        const objectUrl = URL.createObjectURL(blob);
+        setVideoUrl(objectUrl);
+        setLoadingProgress(100);
+      } catch (err) {
+        console.error("Failed to load video using fetch progress:", err);
+        setVideoUrl('/luxury-interior.mp4');
+        setLoadingProgress(100);
+      }
+    };
+
+    fetchVideoWithProgress();
+  }, []);
+
+  // Preloader exit and page load animations trigger
+  useEffect(() => {
+    if (loadingProgress >= 100) {
+      const exitTl = gsap.timeline({
+        onComplete: () => {
+          setIsLoading(false);
+        }
+      });
+
+      exitTl.to(".preloader-content", {
+        opacity: 0,
+        y: -30,
+        duration: 0.6,
+        ease: "power2.inOut"
+      })
+      .to(".panel-left", {
+        xPercent: -100,
+        duration: 1.0,
+        ease: "power4.inOut"
+      }, "-=0.3")
+      .to(".panel-right", {
+        xPercent: 100,
+        duration: 1.0,
+        ease: "power4.inOut"
+      }, "-=1.0")
+      .call(() => {
+        // Trigger load animations
+        const loadTl = gsap.timeline();
+        loadTl.fromTo(".brand-title", 
+            { opacity: 0, y: 30, filter: "blur(10px)" }, 
+            { opacity: 1, y: 0, filter: "blur(0px)", duration: 2, ease: "power4.out" }
+        )
+        .fromTo(".brand-subtitle", 
+            { opacity: 0, y: 20 }, 
+            { opacity: 1, y: 0, duration: 1.5, ease: "power3.out" }, 
+            "-=1.5"
+        )
+        .fromTo(".navbar",
+            { opacity: 0, y: -20 },
+            { opacity: 1, y: 0, duration: 1.5, ease: "power3.out" },
+            "-=1.5"
+        );
+      });
+    }
+  }, [loadingProgress]);
 
   useEffect(() => {
     const isMobile = window.innerWidth <= 768;
@@ -78,23 +168,6 @@ function App() {
     if (videoRef.current) {
         videoRef.current.playbackRate = 1.5; // Sped up baseline for dynamic feel
     }
-
-    // Load Animations
-    const loadTl = gsap.timeline();
-    loadTl.fromTo(".brand-title", 
-        { opacity: 0, y: 30, filter: "blur(10px)" }, 
-        { opacity: 1, y: 0, filter: "blur(0px)", duration: 2, ease: "power4.out", delay: 0.5 }
-    )
-    .fromTo(".brand-subtitle", 
-        { opacity: 0, y: 20 }, 
-        { opacity: 1, y: 0, duration: 1.5, ease: "power3.out" }, 
-        "-=1.5"
-    )
-    .fromTo(".navbar",
-        { opacity: 0, y: -20 },
-        { opacity: 1, y: 0, duration: 1.5, ease: "power3.out" },
-        "-=1.5"
-    );
 
     // Hero Scroll Animation with MatchMedia for perfect responsiveness
     mm.add({
@@ -276,6 +349,22 @@ function App() {
 
   return (
     <div ref={containerRef}>
+      {isLoading && (
+        <div className="preloader">
+            <div className="preloader-panel panel-left"></div>
+            <div className="preloader-panel panel-right"></div>
+            <div className="preloader-content">
+                <h2 className="preloader-title">Masakee Da Ricchi</h2>
+                <div className="preloader-bar-container">
+                    <div className="preloader-bar" style={{ width: `${loadingProgress}%` }}></div>
+                </div>
+                <div className="preloader-status">
+                    <span>CURATING OPULENCE</span>
+                    <span>{Math.round(loadingProgress)}%</span>
+                </div>
+            </div>
+        </div>
+      )}
       <div className="custom-cursor" ref={cursorRef}></div>
 
       <nav className="navbar">
@@ -302,8 +391,7 @@ function App() {
 
       <section className="hero-pin-wrapper">
           <div className="video-scale-container">
-              <video autoPlay loop muted playsInline className="hero-video" ref={videoRef}>
-                  <source src="/luxury-interior.mp4" type="video/mp4" />
+              <video autoPlay loop muted playsInline className="hero-video" ref={videoRef} src={videoUrl || '/luxury-interior.mp4'}>
                   Your browser does not support HTML5 video.
               </video>
               <div className="video-overlay"></div>

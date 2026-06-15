@@ -10,13 +10,15 @@ function App() {
   const videoRef = useRef(null);
   const menuTl = useRef(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeExpertiseIndex, setActiveExpertiseIndex] = useState(0);
+
 
   const expertiseItemsData = [
-    { text: "Luxury Villas, Hotel, township!", img: "/about_luxury.png" },
-    { text: "Luxury interior consultation!", img: "/portfolio_1.png" },
-    { text: "New business and product's line!", img: "/portfolio_2.png" },
-    { text: "Import from Europe, Turkey & China!", img: "/portfolio_3.png" },
-    { text: "45+ brands!", img: "/portfolio_4.png" }
+    { text: "Luxury Villas, Hotels & Townships", img: "/about_luxury.png" },
+    { text: "Bespoke Interior Consultation", img: "/portfolio_1.png" },
+    { text: "New Business & Product Lines", img: "/portfolio_2.png" },
+    { text: "Global Sourcing: Europe & Asia", img: "/portfolio_3.png" },
+    { text: "45+ Exclusive Partner Brands", img: "/portfolio_4.png" }
   ];
 
   useEffect(() => {
@@ -72,27 +74,9 @@ function App() {
       
     gsap.set(".full-screen-menu", { clipPath: "circle(0% at 95% 5%)" });
 
-    // Video Logic: Play smoothly at native speed, speed up dynamically on scroll
+    // Video Logic: Play smoothly at a faster, vivid baseline speed
     if (videoRef.current) {
-        videoRef.current.playbackRate = 1.0;
-
-        ScrollTrigger.create({
-            trigger: ".hero-pin-wrapper",
-            start: "top top",
-            end: "+=1500",
-            onUpdate: (self) => {
-                const velocity = Math.abs(self.getVelocity());
-                let newRate = 1.0 + (velocity / 400);
-                newRate = Math.min(Math.max(newRate, 1.0), 3.0);
-                
-                gsap.to(videoRef.current, { 
-                    playbackRate: newRate, 
-                    duration: 0.8,
-                    ease: "power2.out",
-                    overwrite: "auto" 
-                });
-            }
-        });
+        videoRef.current.playbackRate = 1.5; // Sped up baseline for dynamic feel
     }
 
     // Load Animations
@@ -112,37 +96,53 @@ function App() {
         "-=1.5"
     );
 
-    // Hero Scroll Animation
-    const heroTl = gsap.timeline({
-        scrollTrigger: {
-            trigger: ".hero-pin-wrapper",
-            start: "top top",
-            end: "+=1500",
-            scrub: 1.5,
-            pin: true,
+    // Hero Scroll Animation with MatchMedia for perfect responsiveness
+    mm.add({
+        isDesktop: "(min-width: 769px)",
+        isMobile: "(max-width: 768px)"
+    }, (context) => {
+        let { isMobile } = context.conditions;
+
+        const heroTl = gsap.timeline({
+            scrollTrigger: {
+                trigger: ".hero-pin-wrapper",
+                start: "top top",
+                end: isMobile ? "+=800" : "+=1500",
+                scrub: 1.5,
+                pin: true,
+            }
+        });
+
+        if (isMobile) {
+            gsap.set(".mobile-mask", { display: "none" });
+            // Smoothly shrink into a card without disappearing
+            heroTl.to(".video-scale-container", {
+                scale: 0.85,
+                borderRadius: "24px",
+                ease: "power2.inOut"
+            }, 0);
+            heroTl.to(".hero-content", {
+                opacity: 0,
+                y: -50,
+                ease: "power2.inOut"
+            }, 0);
+        } else {
+            // Desktop: Elegant framing with side masks
+            heroTl.to(".video-scale-container", {
+                scale: 0.7, 
+                borderRadius: "30px",
+                ease: "power2.inOut"
+            }, 0);
+            heroTl.to(".foliage-left", { x: "0%", ease: "power2.inOut" }, 0);
+            heroTl.to(".foliage-right", { x: "0%", ease: "power2.inOut" }, 0);
+            heroTl.to(".hero-content", {
+                opacity: 0,
+                y: -100,
+                filter: "blur(10px)",
+                ease: "power2.inOut"
+            }, 0);
         }
     });
-
-    heroTl.to(".video-scale-container", {
-        scale: 0.7, 
-        borderRadius: isMobile ? "20px" : "30px",
-        ease: "power2.inOut"
-    }, 0);
-
-    heroTl.to(".hero-content", {
-        opacity: 0,
-        y: -100,
-        filter: "blur(10px)",
-        ease: "power2.inOut"
-    }, 0);
-
-    if (isMobile) {
-        heroTl.to(".foliage-top", { y: "0%", ease: "power2.inOut" }, 0);
-        heroTl.to(".foliage-bottom", { y: "0%", ease: "power2.inOut" }, 0);
-    } else {
-        heroTl.to(".foliage-left", { x: "0%", ease: "power2.inOut" }, 0);
-        heroTl.to(".foliage-right", { x: "0%", ease: "power2.inOut" }, 0);
-    }
 
     // About Section Fade Up
     const fadeElements = gsap.utils.toArray('.gs-fade-up');
@@ -176,31 +176,25 @@ function App() {
         ease: "none"
     });
 
-    // Expertise Hover Logic
-    const expertiseItemsEls = document.querySelectorAll('.expertise-item');
-    const expertiseBgs = document.querySelectorAll('.expertise-bg-img');
-
-    if(expertiseBgs.length > 0) {
-        expertiseBgs[0].classList.add('active'); // First image visible by default
-    }
-
-    expertiseItemsEls.forEach((item) => {
-        item.addEventListener('mouseenter', () => {
-            const index = item.getAttribute('data-index');
-            
-            expertiseBgs.forEach(bg => bg.classList.remove('active'));
-            if(expertiseBgs[index]) {
-                expertiseBgs[index].classList.add('active');
+    // Navbar Scroll Listener
+    const handleScroll = () => {
+        const navbar = document.querySelector(".navbar");
+        if (navbar) {
+            if (window.scrollY > 50) {
+                navbar.classList.add("scrolled");
+            } else {
+                navbar.classList.remove("scrolled");
             }
-        });
-    });
+        }
+    };
+    window.addEventListener('scroll', handleScroll);
 
     // Horizontal Scroll
     const horizontalScrollWrapper = document.querySelector('.horizontal-scroll-wrapper');
     if (horizontalScrollWrapper) {
         const getScrollAmount = () => -(horizontalScrollWrapper.scrollWidth - window.innerWidth + (window.innerWidth * 0.1));
 
-        gsap.to(horizontalScrollWrapper, {
+        const scrollTween = gsap.to(horizontalScrollWrapper, {
             x: getScrollAmount,
             ease: "none",
             scrollTrigger: {
@@ -209,7 +203,54 @@ function App() {
                 end: () => `+=${getScrollAmount() * -1}`,
                 pin: true,
                 scrub: 1.5,
-                invalidateOnRefresh: true
+                invalidateOnRefresh: true,
+                snap: {
+                    snapTo: 1 / 3,
+                    duration: 0.6,
+                    delay: 0.1,
+                    ease: "power2.inOut"
+                }
+            }
+        });
+
+        // Scale and fade cards when they scroll into viewport, and add subtle horizontal image parallax
+        const cards = gsap.utils.toArray(".portfolio-item");
+        cards.forEach((card) => {
+            const img = card.querySelector("img");
+            
+            // Card scale and opacity
+            gsap.fromTo(card,
+                { scale: 0.85, opacity: 0.3 },
+                {
+                    scale: 1,
+                    opacity: 1,
+                    ease: "power2.out",
+                    scrollTrigger: {
+                        trigger: card,
+                        containerAnimation: scrollTween,
+                        start: "left 95%",
+                        end: "left 40%",
+                        scrub: 1
+                    }
+                }
+            );
+
+            // Image parallax shift inside card
+            if (img) {
+                gsap.fromTo(img,
+                    { xPercent: -10 },
+                    {
+                        xPercent: 10,
+                        ease: "none",
+                        scrollTrigger: {
+                            trigger: card,
+                            containerAnimation: scrollTween,
+                            start: "left 100%",
+                            end: "right 0%",
+                            scrub: true
+                        }
+                    }
+                );
             }
         });
     }
@@ -217,6 +258,7 @@ function App() {
     return () => {
         mm.revert();
         ScrollTrigger.getAll().forEach(t => t.kill());
+        window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
@@ -321,7 +363,12 @@ function App() {
       <section className="expertise-section">
           <div className="expertise-bg-images">
               {expertiseItemsData.map((item, index) => (
-                  <img key={index} src={item.img} className="expertise-bg-img" alt={item.text} />
+                  <img 
+                      key={index} 
+                      src={item.img} 
+                      className={`expertise-bg-img ${activeExpertiseIndex === index ? 'active' : ''}`} 
+                      alt={item.text} 
+                  />
               ))}
               <div className="expertise-overlay"></div>
           </div>
@@ -330,7 +377,11 @@ function App() {
               <h2 className="section-title text-center mb-5 gs-fade-up"><span className="text-gold">Our</span> Expertise</h2>
               <ul className="expertise-list interactive">
                   {expertiseItemsData.map((item, index) => (
-                      <li key={index} data-index={index} className="expertise-item gs-fade-up">
+                      <li 
+                          key={index} 
+                          onMouseEnter={() => setActiveExpertiseIndex(index)}
+                          className="expertise-item gs-fade-up"
+                      >
                           <span className="expertise-number">0{index + 1}</span>
                           <span className="expertise-text">{item.text}</span>
                       </li>
@@ -366,4 +417,42 @@ function App() {
                   </div>
                   <div className="portfolio-item">
                       <div className="portfolio-image">
-                          <img s
+                          <img src="/portfolio_3.png" alt="Tactile Grandeur" />
+                      </div>
+                      <div className="portfolio-info">
+                          <h3>Tactile Grandeur</h3>
+                          <p>Custom Furnishings</p>
+                      </div>
+                  </div>
+                  <div className="portfolio-item">
+                      <div className="portfolio-image">
+                          <img src="/portfolio_4.png" alt="Verdant Sanctuaries" />
+                      </div>
+                      <div className="portfolio-info">
+                          <h3>Verdant Sanctuaries</h3>
+                          <p>Interior Landscaping</p>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </section>
+
+      <footer className="footer">
+          <div className="container">
+              <div className="footer-content">
+                  <h2 className="brand-title-small">Masakee Da Ricchi</h2>
+                  <div className="footer-links">
+                      <a href="#">Inquiries</a>
+                      <a href="#">Journal</a>
+                      <a href="#">Atelier</a>
+                  </div>
+                  <p className="copyright">&copy; 2026 Masakee Da Ricchi. All Rights Reserved.</p>
+                  <p className="creator-credit">made with love by pushkarrajput</p>
+              </div>
+          </div>
+      </footer>
+    </div>
+  );
+}
+
+export default App;

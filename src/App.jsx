@@ -12,57 +12,67 @@ function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeExpertiseIndex, setActiveExpertiseIndex] = useState(0);
   const [loadingProgress, setLoadingProgress] = useState(0);
-  const [videoUrl, setVideoUrl] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
 
   const expertiseItemsData = [
-    { text: "Luxury Villas, Hotels & Townships", img: "/about_luxury.png" },
-    { text: "Bespoke Interior Consultation", img: "/portfolio_1.png" },
-    { text: "New Business & Product Lines", img: "/portfolio_2.png" },
-    { text: "Global Sourcing: Europe & Asia", img: "/portfolio_3.png" },
-    { text: "45+ Exclusive Partner Brands", img: "/portfolio_4.png" }
+    { text: "Luxury Villas, Hotels & Townships", img: "/about_luxury.webp" },
+    { text: "Bespoke Interior Consultation", img: "/portfolio_1.webp" },
+    { text: "New Business & Product Lines", img: "/portfolio_2.webp" },
+    { text: "Global Sourcing: Europe & Asia", img: "/portfolio_3.webp" },
+    { text: "45+ Exclusive Partner Brands", img: "/portfolio_4.webp" }
   ];
 
-  // Fetch video with progress tracking
+  // Preload WebP images and animate progress bar
   useEffect(() => {
-    const fetchVideoWithProgress = async () => {
-      try {
-        const response = await fetch('/luxury-interior.mp4');
-        if (!response.ok) throw new Error("Video load failed");
-        
-        const reader = response.body.getReader();
-        const contentLength = +response.headers.get('Content-Length');
-        
-        if (!contentLength) {
-          setVideoUrl('/luxury-interior.mp4');
-          setLoadingProgress(100);
-          return;
-        }
+    const imagesToPreload = [
+      '/about_luxury.webp',
+      '/portfolio_1.webp',
+      '/portfolio_2.webp',
+      '/portfolio_3.webp',
+      '/portfolio_4.webp'
+    ];
 
-        let receivedLength = 0;
-        const chunks = [];
-        
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          receivedLength += value.length;
-          setLoadingProgress((receivedLength / contentLength) * 100);
-        }
+    let loadedCount = 0;
+    const totalImages = imagesToPreload.length;
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let animationFrameId;
 
-        const blob = new Blob(chunks, { type: 'video/mp4' });
-        const objectUrl = URL.createObjectURL(blob);
-        setVideoUrl(objectUrl);
-        setLoadingProgress(100);
-      } catch (err) {
-        console.error("Failed to load video using fetch progress:", err);
-        setVideoUrl('/luxury-interior.mp4');
-        setLoadingProgress(100);
+    const animate = () => {
+      if (currentProgress < targetProgress) {
+        // Increment progress smoothly
+        currentProgress += Math.min(2, targetProgress - currentProgress);
+        setLoadingProgress(currentProgress);
+      }
+      
+      if (currentProgress < 100) {
+        animationFrameId = requestAnimationFrame(animate);
       }
     };
+    
+    // Start animation loop
+    animationFrameId = requestAnimationFrame(animate);
 
-    fetchVideoWithProgress();
+    const handleImageLoad = () => {
+      loadedCount++;
+      targetProgress = Math.round((loadedCount / totalImages) * 100);
+    };
+
+    if (totalImages === 0) {
+      targetProgress = 100;
+    } else {
+      imagesToPreload.forEach((src) => {
+        const img = new Image();
+        img.src = src;
+        img.onload = handleImageLoad;
+        img.onerror = handleImageLoad; // fallback
+      });
+    }
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    };
   }, []);
 
   // Preloader exit and page load animations trigger
@@ -391,7 +401,7 @@ function App() {
 
       <section className="hero-pin-wrapper">
           <div className="video-scale-container">
-              <video autoPlay loop muted playsInline className="hero-video" ref={videoRef} src={videoUrl || '/luxury-interior.mp4'}>
+              <video autoPlay loop muted playsInline className="hero-video" ref={videoRef} src="/luxury-interior.mp4">
                   Your browser does not support HTML5 video.
               </video>
               <div className="video-overlay"></div>
@@ -442,7 +452,7 @@ function App() {
                       </div>
                   </div>
                   <div className="about-image-wrapper gs-fade-up">
-                      <img src="/about_luxury.png" alt="Luxury Interior" className="about-img" />
+                      <img src="/about_luxury.webp" alt="Luxury Interior" className="about-img" />
                   </div>
               </div>
           </div>
@@ -487,7 +497,7 @@ function App() {
               <div className="horizontal-scroll-wrapper">
                   <div className="portfolio-item">
                       <div className="portfolio-image">
-                          <img src="/portfolio_1.png" alt="Spatial Alchemy" />
+                          <img src="/portfolio_1.webp" alt="Spatial Alchemy" />
                       </div>
                       <div className="portfolio-info">
                           <h3>Spatial Alchemy</h3>
@@ -496,7 +506,7 @@ function App() {
                   </div>
                   <div className="portfolio-item">
                       <div className="portfolio-image">
-                          <img src="/portfolio_2.png" alt="Luminous Form" />
+                          <img src="/portfolio_2.webp" alt="Luminous Form" />
                       </div>
                       <div className="portfolio-info">
                           <h3>Luminous Form</h3>
@@ -505,7 +515,7 @@ function App() {
                   </div>
                   <div className="portfolio-item">
                       <div className="portfolio-image">
-                          <img src="/portfolio_3.png" alt="Tactile Grandeur" />
+                          <img src="/portfolio_3.webp" alt="Tactile Grandeur" />
                       </div>
                       <div className="portfolio-info">
                           <h3>Tactile Grandeur</h3>
@@ -514,7 +524,7 @@ function App() {
                   </div>
                   <div className="portfolio-item">
                       <div className="portfolio-image">
-                          <img src="/portfolio_4.png" alt="Verdant Sanctuaries" />
+                          <img src="/portfolio_4.webp" alt="Verdant Sanctuaries" />
                       </div>
                       <div className="portfolio-info">
                           <h3>Verdant Sanctuaries</h3>
